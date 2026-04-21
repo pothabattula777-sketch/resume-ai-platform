@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Screening Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.25),_transparent_40%),radial-gradient(circle_at_bottom_right,_rgba(16,185,129,0.18),_transparent_30%)]"></div>
+    <main class="relative mx-auto flex min-h-screen max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6 lg:px-8">
+        <section class="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+            <div class="rounded-3xl border border-slate-800 bg-slate-900/85 p-8 shadow-2xl shadow-slate-950/40 backdrop-blur">
+                <p class="text-sm uppercase tracking-[0.3em] text-cyan-300">AI Resume Screening</p>
+                <h1 class="mt-4 text-4xl font-semibold tracking-tight text-white sm:text-5xl">Screen resumes in one pass.</h1>
+                <p class="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+                    Paste a job description, upload multiple resumes, and get ranked candidates with recommendations and a downloadable report.
+                </p>
+
+                <form id="analyze-form" class="mt-8 space-y-6">
+                    <div>
+                        <label for="job-description" class="mb-2 block text-sm font-medium text-slate-200">Job Description</label>
+                        <textarea
+                            id="job-description"
+                            name="job_description"
+                            rows="10"
+                            placeholder="Paste the job description here..."
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-sm text-slate-100 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div>
+                        <label for="resumes" class="mb-2 block text-sm font-medium text-slate-200">Upload Resumes</label>
+                        <input
+                            id="resumes"
+                            name="resumes"
+                            type="file"
+                            accept=".pdf,.docx"
+                            multiple
+                            class="block w-full rounded-2xl border border-dashed border-slate-700 bg-slate-950/70 px-4 py-4 text-sm text-slate-300 file:mr-4 file:rounded-xl file:border-0 file:bg-cyan-500 file:px-4 file:py-2 file:text-sm file:font-medium file:text-slate-950 hover:file:bg-cyan-400"
+                            required
+                        />
+                        <p class="mt-2 text-xs text-slate-400">Upload one or more PDF or DOCX resumes.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-4">
+                        <button
+                            id="submit-button"
+                            type="submit"
+                            class="inline-flex items-center justify-center rounded-2xl bg-cyan-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-300"
+                        >
+                            Analyze
+                        </button>
+                        <a
+                            id="download-report"
+                            href="#"
+                            class="hidden rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-5 py-3 text-sm font-medium text-emerald-200 transition hover:border-emerald-300 hover:bg-emerald-400/20"
+                        >
+                            Download Report
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="rounded-3xl border border-slate-800 bg-slate-900/75 p-8 shadow-xl shadow-slate-950/30 backdrop-blur">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-semibold text-white">Status</h2>
+                    <span id="status-pill" class="rounded-full border border-slate-700 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-slate-300">
+                        Idle
+                    </span>
+                </div>
+
+                <div id="loading-state" class="mt-6 hidden rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-4 text-sm text-cyan-100">
+                    <div class="flex items-center gap-3">
+                        <div class="h-4 w-4 animate-spin rounded-full border-2 border-cyan-200 border-t-transparent"></div>
+                        <span>Analyzing resumes and generating the report...</span>
+                    </div>
+                </div>
+
+                <div id="error-state" class="mt-6 hidden rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-100"></div>
+
+                <div class="mt-6 rounded-2xl border border-slate-800 bg-slate-950/60 p-5">
+                    <p class="text-sm font-medium text-slate-200">How it works</p>
+                    <ul class="mt-3 space-y-3 text-sm leading-6 text-slate-400">
+                        <li>1. Paste the JD and upload resumes.</li>
+                        <li>2. The API parses, scores, ranks, and summarizes candidates.</li>
+                        <li>3. Review the table and download the Excel report.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="rounded-3xl border border-slate-800 bg-slate-900/85 p-6 shadow-2xl shadow-slate-950/40 backdrop-blur">
+            <div class="flex flex-col gap-2 border-b border-slate-800 pb-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h2 class="text-2xl font-semibold text-white">Ranked Candidates</h2>
+                    <p class="mt-1 text-sm text-slate-400">Results will appear here after analysis.</p>
+                </div>
+                <p id="results-meta" class="text-sm text-slate-500">No analysis yet</p>
+            </div>
+
+            <div class="mt-6 overflow-hidden rounded-2xl border border-slate-800">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-800">
+                        <thead class="bg-slate-950/80 text-left text-xs uppercase tracking-[0.18em] text-slate-400">
+                            <tr>
+                                <th class="px-4 py-4 font-medium">Name</th>
+                                <th class="px-4 py-4 font-medium">Email</th>
+                                <th class="px-4 py-4 font-medium">Phone</th>
+                                <th class="px-4 py-4 font-medium">Score</th>
+                                <th class="px-4 py-4 font-medium">Rank</th>
+                                <th class="px-4 py-4 font-medium">Recommendation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="results-body" class="divide-y divide-slate-800 bg-slate-900/60 text-sm text-slate-200">
+                            <tr>
+                                <td colspan="6" class="px-4 py-10 text-center text-slate-500">Submit resumes to view ranked candidates.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const form = document.getElementById("analyze-form");
+        const jobDescriptionInput = document.getElementById("job-description");
+        const resumesInput = document.getElementById("resumes");
+        const submitButton = document.getElementById("submit-button");
+        const downloadReportButton = document.getElementById("download-report");
+        const loadingState = document.getElementById("loading-state");
+        const errorState = document.getElementById("error-state");
+        const resultsBody = document.getElementById("results-body");
+        const resultsMeta = document.getElementById("results-meta");
+        const statusPill = document.getElementById("status-pill");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            resetFeedback();
+
+            const jobDescription = jobDescriptionInput.value.trim();
+            const files = resumesInput.files;
+
+            if (!jobDescription) {
+                showError("Please provide a job description before analyzing.");
+                return;
+            }
+
+            if (!files.length) {
+                showError("Please upload at least one resume.");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("job_description", jobDescription);
+            for (const file of files) {
+                formData.append("resumes", file);
+            }
+
+            setLoading(true);
+
+            try {
+                const response = await fetch("/api/resumes/analyze", {
+                    method: "POST",
+                    body: formData,
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    const message = data.detail || data.message || "Something went wrong while analyzing the resumes.";
+                    throw new Error(message);
+                }
+
+                renderResults(data.candidates || []);
+                configureDownload(data.download_link);
+                statusPill.textContent = "Complete";
+                statusPill.className = "rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-emerald-200";
+                resultsMeta.textContent = `${(data.candidates || []).length} candidate(s) ranked`;
+            } catch (error) {
+                showError(error.message || "Unable to analyze resumes right now.");
+                renderEmptyState("Analysis failed. Fix the issue and try again.");
+                resultsMeta.textContent = "No successful analysis";
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        function setLoading(isLoading) {
+            loadingState.classList.toggle("hidden", !isLoading);
+            submitButton.disabled = isLoading;
+            submitButton.textContent = isLoading ? "Analyzing..." : "Analyze";
+            if (isLoading) {
+                statusPill.textContent = "Processing";
+                statusPill.className = "rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-cyan-200";
+            }
+        }
+
+        function resetFeedback() {
+            errorState.classList.add("hidden");
+            errorState.textContent = "";
+            downloadReportButton.classList.add("hidden");
+            downloadReportButton.removeAttribute("href");
+        }
+
+        function showError(message) {
+            errorState.textContent = message;
+            errorState.classList.remove("hidden");
+            statusPill.textContent = "Error";
+            statusPill.className = "rounded-full border border-rose-400/30 bg-rose-400/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-rose-200";
+        }
+
+        function configureDownload(downloadLink) {
+            if (!downloadLink) {
+                downloadReportButton.classList.add("hidden");
+                return;
+            }
+
+            downloadReportButton.href = downloadLink;
+            downloadReportButton.classList.remove("hidden");
+        }
+
+        function renderResults(candidates) {
+            if (!candidates.length) {
+                renderEmptyState("No candidates were returned from the API.");
+                return;
+            }
+
+            resultsBody.innerHTML = candidates.map((candidate) => {
+                const recommendationClass = getRecommendationClass(candidate.recommendation);
+                return `
+                    <tr class="hover:bg-slate-800/50">
+                        <td class="whitespace-nowrap px-4 py-4 font-medium text-white">${escapeHtml(candidate.name || "-")}</td>
+                        <td class="whitespace-nowrap px-4 py-4 text-slate-300">${escapeHtml(candidate.email || "-")}</td>
+                        <td class="whitespace-nowrap px-4 py-4 text-slate-300">${escapeHtml(candidate.phone || "-")}</td>
+                        <td class="whitespace-nowrap px-4 py-4 text-cyan-300">${formatScore(candidate.score)}</td>
+                        <td class="whitespace-nowrap px-4 py-4 text-slate-300">#${escapeHtml(String(candidate.rank ?? "-"))}</td>
+                        <td class="whitespace-nowrap px-4 py-4">
+                            <span class="rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] ${recommendationClass}">
+                                ${escapeHtml(candidate.recommendation || "-")}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function renderEmptyState(message) {
+            resultsBody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="px-4 py-10 text-center text-slate-500">${escapeHtml(message)}</td>
+                </tr>
+            `;
+        }
+
+        function formatScore(score) {
+            if (typeof score !== "number") {
+                return "-";
+            }
+            return score.toFixed(2);
+        }
+
+        function getRecommendationClass(recommendation) {
+            switch ((recommendation || "").toLowerCase()) {
+                case "shortlisted":
+                    return "border border-emerald-400/30 bg-emerald-400/10 text-emerald-200";
+                case "consider":
+                    return "border border-amber-400/30 bg-amber-400/10 text-amber-200";
+                default:
+                    return "border border-rose-400/30 bg-rose-400/10 text-rose-200";
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/\"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>

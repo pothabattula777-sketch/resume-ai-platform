@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+data/resumes/*
+!data/resumes/.gitkeep
+data/reports/*
+!data/reports/.gitkeep
